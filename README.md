@@ -22,3 +22,11 @@ Then install the **Agent Trail** add-on.
 
 - Live “connection” to other HA add-ons (Hermes/OpenCode/OpenClaw) depends on being able to read their session/log data paths. You may need to configure volume mounts/options in the add-on.
 - This is a work in progress.
+
+## Important: HAOS add-on data isolation
+
+In Home Assistant OS, add-ons run in separate containers. A dashboard add-on cannot directly read another add-on’s private data. To get “live view” you typically must:
+- export/copy relevant session/log files into a shared location the dashboard add-on can read (e.g. `/share`), or
+- configure the dashboard add-on with explicit paths (if you mount them) via its options.
+
+See `agent-trail/DOCS.md` for details.
