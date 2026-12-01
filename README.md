@@ -30,3 +30,12 @@ In Home Assistant OS, add-ons run in separate containers. A dashboard add-on can
 - configure the dashboard add-on with explicit paths (if you mount them) via its options.
 
 See `agent-trail/DOCS.md` for details.
+
+## Alternative dashboards (researched candidates)
+
+- **agent-trail** (included): multi-agent insights (tokens/cost/tool replay) — https://github.com/camtrik/agent-trail
+- **mudrii/openclaw-dashboard** (OpenClaw-focused, Go, zero-dep): command center for OpenClaw — https://github.com/mudrii/openclaw-dashboard
+- **OCWatch** (OpenCode-focused): real-time OpenCode activity (tree, tool calls, plan progress) — https://github.com/Postmodum37/ocwatch
+- **OCD (Keeeeeeeks/opencode-dashboard)**: kanban/status board (event-driven) — https://github.com/Keeeeeeeks/opencode-dashboard
+
+This repo currently ships the **Agent Trail** add-on. More add-ons can be added over time.
