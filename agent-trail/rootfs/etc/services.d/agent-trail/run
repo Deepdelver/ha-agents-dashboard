@@ -1,0 +1,24 @@
+#!/usr/bin/with-contenv bashio
+set -euo pipefail
+
+PORT=$(cat /var/run/agenttrail_port 2>/dev/null || echo "3030")
+LOG_LEVEL=$(cat /var/run/agenttrail_loglevel 2>/dev/null || echo "info")
+export AGENT_TRAIL_LOG_LEVEL="${LOG_LEVEL}"
+export PORT="${PORT}"
+
+# Map common HA share paths if present (user can place agent data here)
+if [ -d /share/claude/projects ]; then
+  export CLAUDE_PROJECTS_DIR="/share/claude/projects"
+fi
+if [ -d /share/openclaw ]; then
+  export OPENCLAW_DIR="/share/openclaw"
+fi
+if [ -d /share/codex/sessions ]; then
+  export CODEX_SESSIONS_DIR="/share/codex/sessions"
+fi
+if [ -f /share/opencode/opencode.db ]; then
+  export OPENCODE_DB_PATH="/share/opencode/opencode.db"
+fi
+
+bashio::log.info "Starting Agent Trail on port ${PORT}..."
+exec agent-trail

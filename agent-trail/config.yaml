@@ -1,0 +1,26 @@
+arch:
+  - aarch64
+  - amd64
+backup: cold
+description: "Graphical insights dashboard for AI coding agents (agent-trail). Tracks sessions, tokens/cost, tool calls across supported agents where data is available."
+init: false
+ingress: false
+map:
+  - type: share
+    read_only: true
+  - type: homeassistant_config
+    read_only: true
+  - type: addon_config
+    read_only: false
+name: Agent Trail
+options:
+  port: 3030
+  log_level: info
+schema:
+  port: port
+  log_level: list(debug|info|warning|error)
+slug: agent_trail
+startup: services
+url: https://github.com/Deepdelver/ha-agents-dashboard
+version: "0.1.0"
+webui: "http://[HOST]:[PORT:3030]"
