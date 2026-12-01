@@ -8,9 +8,7 @@ ingress: false
 map:
   - type: share
     read_only: true
-  - type: homeassistant_config
-    read_only: true
-  - type: addon_config
+  - type: app_config
     read_only: true
 name: Agent Trail
 options:
@@ -30,7 +28,7 @@ schema:
 slug: agent_trail
 startup: services
 url: https://github.com/Deepdelver/ha-agents-dashboard
-version: "0.1.2"
+version: "0.1.3"
 ports:
   "3030/tcp": 3030
 webui: "http://[HOST]:[PORT:3030]"
