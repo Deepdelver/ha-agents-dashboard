@@ -31,4 +31,6 @@ slug: agent_trail
 startup: services
 url: https://github.com/Deepdelver/ha-agents-dashboard
 version: "0.1.1"
+ports:
+  "3030/tcp": 3030
 webui: "http://[HOST]:[PORT:3030]"
