@@ -11,16 +11,24 @@ map:
   - type: homeassistant_config
     read_only: true
   - type: addon_config
-    read_only: false
+    read_only: true
 name: Agent Trail
 options:
   port: 3030
   log_level: info
+  claude_projects_dir: ""
+  opencode_db_path: ""
+  codex_sessions_dir: ""
+  openclaw_dir: ""
 schema:
   port: port
   log_level: list(debug|info|warning|error)
+  claude_projects_dir: str
+  opencode_db_path: str
+  codex_sessions_dir: str
+  openclaw_dir: str
 slug: agent_trail
 startup: services
 url: https://github.com/Deepdelver/ha-agents-dashboard
-version: "0.1.0"
+version: "0.1.1"
 webui: "http://[HOST]:[PORT:3030]"
