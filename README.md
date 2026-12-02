@@ -18,6 +18,13 @@ https://github.com/Deepdelver/ha-agents-dashboard
 
 Then install the **Agent Trail** add-on.
 
+### Repository Registration & Naming Note
+- **Exact Repo URL**: `https://github.com/Deepdelver/ha-agents-dashboard`
+- **Store Repository Name**: `HA Agents Dashboard`
+- **Store Repository Slug**: `2ae8a5e0`
+- **Add-on Slug**: `2ae8a5e0_agent_trail`
+- **Naming Discrepancy**: While sometimes referred to as `deepdelver-ha-agents-dashboards`, the actual GitHub repository name is `ha-agents-dashboard` (singular). The URL `https://github.com/Deepdelver/ha-agents-dashboard` is successfully registered and visible in the Home Assistant Add-on Store.
+
 ## Notes
 
 - Live “connection” to other HA add-ons (Hermes/OpenCode/OpenClaw) depends on being able to read their session/log data paths. You may need to configure volume mounts/options in the add-on.
