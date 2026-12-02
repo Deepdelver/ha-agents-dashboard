@@ -24,6 +24,9 @@ BUILD_JSON = AIONUI_DIR / "build.json"
 VERSIONS_JSON = AIONUI_DIR / "versions.json"
 NGINX_TEMPLATE = AIONUI_DIR / "rootfs" / "etc" / "nginx.conf.template"
 SHIM = AIONUI_DIR / "ingress-shim.js"
+BRIDGE = AIONUI_DIR / "acp-bridge.py"
+CONFIGURE = AIONUI_DIR / "rootfs" / "etc" / "services.d" / "aionui-web" / "configure.sh"
+WEB_RUN = AIONUI_DIR / "rootfs" / "etc" / "services.d" / "aionui-web" / "run"
 SERVICES = AIONUI_DIR / "rootfs" / "etc" / "services.d"
 
 
@@ -103,9 +106,50 @@ def test_ingress_layer():
     assert "hassio_ingress" in shim, "shim must detect the ingress base"
 
 
+def test_login_is_configurable():
+    """Login must come from the add-on options, not only from a generated password."""
+    config_text = read(CONFIG_YAML)
+    assert "auth_username:" in config_text, "auth_username option missing"
+    assert "auth_password:" in config_text, "auth_password option missing"
+    assert "auth_password: password?" in config_text, "auth_password must be a masked password option"
+
+    configure = read(CONFIGURE)
+    assert "/api/webui/change-password" in configure, "configure step must apply the configured password"
+    assert "/api/webui/change-username" in configure, "configure step must apply the configured username"
+    assert "auth_password" in configure and "auth_username" in configure
+    assert "needs_setup" in configure, "generated-password fallback must stay for empty options"
+
+    assert "configure.sh" in read(WEB_RUN), "the web service must run the option-apply step"
+
+
+def test_acp_agents_are_wired_from_options():
+    """Agent endpoints in the options drive the /api/agents/<id>/overrides call."""
+    config_text = read(CONFIG_YAML)
+    assert "opencode_acp_url:" in config_text
+    assert "hermes_acp_url:" in config_text
+
+    configure = read(CONFIGURE)
+    assert "/api/agents/management" in configure, "agent ids must be looked up by backend"
+    assert "/overrides" in configure, "agent command override must be stored through the API"
+    assert "health-check" in configure, "a health check must run after configuring an agent"
+    assert "aionui-acp-bridge connect" in configure, "the wrapper must use the packaged bridge"
+
+    bridge = read(BRIDGE)
+    for mode in ('"connect"', '"listen"'):
+        assert mode in bridge, f"acp bridge must support {mode} mode"
+    assert "tcp://" in bridge and "unix://" in bridge, "both endpoint schemes must be supported"
+    assert "subprocess.Popen" in bridge, "listen mode must spawn the agent CLI per connection"
+
+    dockerfile = read(DOCKERFILE)
+    assert "python3-minimal" in dockerfile, "the bridge needs python3 in the image"
+    assert "acp-bridge.py /usr/local/bin/aionui-acp-bridge" in dockerfile
+
+
 if __name__ == "__main__":
     test_metadata()
     test_dockerfile_packages_upstream_bundle()
     test_services_run_aioncore_not_a_stub()
     test_ingress_layer()
+    test_login_is_configurable()
+    test_acp_agents_are_wired_from_options()
     print("AionUi add-on packaging, runtime and ingress checks passed.")

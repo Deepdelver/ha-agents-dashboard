@@ -16,25 +16,10 @@ if [ "${ready}" -ne 1 ]; then
     bashio::log.error "aioncore did not answer /health within 60s; starting ingress proxy anyway"
 fi
 
-# First run: aioncore seeds system_default_user with an empty password. Ask it
-# for a generated one, store it, and log it, so the UI can be opened. This only
-# runs while needs_setup is true, so a restart never invalidates an existing
-# session or a password the user has changed.
-STATUS="$(curl -sf -m 5 "${CORE}/api/auth/status" 2>/dev/null || true)"
-if printf '%s' "${STATUS}" | grep -q '"needs_setup":true'; then
-    USERNAME="$(curl -sf -m 5 "${CORE}/api/auth/internal/users/system" 2>/dev/null | jq -r '.data.username // "admin"' 2>/dev/null || echo admin)"
-    PASSWORD="$(curl -sf -m 10 -X POST "${CORE}/api/webui/reset-password" \
-        -H 'Content-Type: application/json' -d '{}' 2>/dev/null \
-        | jq -r '.data.new_password // empty' 2>/dev/null || true)"
-    if [ -n "${PASSWORD}" ]; then
-        umask 077
-        printf 'username: %s\npassword: %s\n' "${USERNAME}" "${PASSWORD}" > /data/aionui/credentials.txt
-        chmod 600 /data/aionui/credentials.txt
-        bashio::log.warning "AionUi login created — username: ${USERNAME}  password: ${PASSWORD}"
-        bashio::log.warning "Stored in /data/aionui/credentials.txt — change it in AionUi settings after the first sign-in."
-    else
-        bashio::log.warning "Could not generate the initial AionUi password; open the add-on log or reset it later."
-    fi
+# Applies the add-on options (login, ACP agent endpoints) to the running core.
+if [ -x /etc/services.d/aionui-web/configure.sh ]; then
+    /etc/services.d/aionui-web/configure.sh \
+        || bashio::log.warning "Applying the add-on options failed; AionUi runs with its stored settings."
 fi
 
 PORT="$(cat /run/aionui/ingress_port 2>/dev/null || echo 3000)"

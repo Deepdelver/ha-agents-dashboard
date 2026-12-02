@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.0
+- Added `auth_username` and `auth_password` options. The add-on applies them to
+  `aioncore` on every start, so the login no longer has to be generated and
+  copied from the log. `auth_password` is a Home Assistant `password` option and
+  is masked in the UI.
+- Added `opencode_acp_url` and `hermes_acp_url`: when set, the add-on writes an
+  `aionui-acp-bridge` wrapper, stores it through `/api/agents/<id>/overrides`
+  and runs the agent health check. ACP has no network transport, so the listening
+  half of the bridge runs in the add-on that owns the agent.
+- Added `acp-bridge.py` (installed as `aionui-acp-bridge`): a standard-library
+  Python relay between ACP stdio and a `tcp://` or `unix://` endpoint, in both
+  `connect` and `listen` modes. The image now installs `python3-minimal` for it.
+- Replaced the unused `hermes_api_url`, `opencode_api_url` and `openclaw_dir`
+  options; they never configured anything.
+- Documented why the installed add-ons cannot be driven directly: the OpenCode
+  add-on is the managed V2 client without an `acp` subcommand, and the Hermes
+  add-on has no startup-hook mechanism for a relay.
+
+
 ## 1.1.0
 - Replaced the placeholder web page with the real AionUi web build: the upstream
   headless bundle (SPA + `aioncore` backend, pinned to AionUi 2.1.47) now runs in

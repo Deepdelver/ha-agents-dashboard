@@ -20,6 +20,7 @@ RUN apt-get update \
         curl \
         jq \
         nginx \
+        python3-minimal \
         libicu72 \
         libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
@@ -47,6 +48,8 @@ RUN set -eux; \
 
 COPY rootfs /
 COPY ingress-shim.js /opt/aionui/ingress-shim.js
+COPY acp-bridge.py /usr/local/bin/aionui-acp-bridge
 
 RUN chmod +x /etc/cont-init.d/*.sh /etc/services.d/*/run /etc/services.d/*/finish \
+        /etc/services.d/aionui-web/configure.sh /usr/local/bin/aionui-acp-bridge \
     && chmod -R a+rX /opt/aionui

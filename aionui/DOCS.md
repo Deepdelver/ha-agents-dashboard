@@ -15,7 +15,7 @@ the `aioncore` backend — behind Home Assistant Supervisor ingress.
 ## Versions
 | Component | Version |
 |---|---|
-| Add-on | 1.1.0 |
+| Add-on | 1.2.0 |
 | Upstream AionUi bundle | 2.1.47 (`v2.1.47-final`) |
 | aioncore backend | 0.1.58 |
 | Base image | `ghcr.io/home-assistant/<arch>-base-debian:bookworm` |
@@ -25,22 +25,55 @@ publishes `aionui-web-<version>-linux-<arch>.tar.gz` release assets. Later tags
 ship no assets, and the upstream Dockerfile references build scripts that do not
 exist in the repository, so building from source is not reproducible.
 
-## First start: login credentials
+## Login credentials
 `aioncore` starts in `--local` mode (Home Assistant ingress already authenticates
-the request), but the SPA still needs a login session. On the first start the
-add-on asks the backend for a generated admin password and:
+the request), but the SPA still needs a login session.
 
-- logs it once as a warning: `AionUi login created — username: admin password: …`
-- writes it to `/data/aionui/credentials.txt` (mode 600)
+Set `auth_username` / `auth_password` in the add-on options and the add-on applies
+them on every start (`/api/webui/change-username` and `/api/webui/change-password`).
+`auth_password` is a Home Assistant `password` option, so it is masked in the UI.
 
-Change it in AionUi → Settings after signing in. The password is only generated
-while `needs_setup` is true, so restarts never invalidate an existing session.
+Leave `auth_password` empty to keep the first-run behaviour: the add-on asks the
+backend for a generated password, logs it once and writes it to
+`/data/aionui/credentials.txt` (mode 600). That only happens while `needs_setup`
+is true, so restarts never invalidate an existing password.
 
 ## Configuration
 | Option | Purpose |
 |---|---|
 | `log_level` | `aioncore` log level (`debug`, `info`, `warning`, `error`). |
-| `hermes_api_url`, `opencode_api_url`, `openclaw_dir` | Reserved integration hints; not consumed by the add-on runtime yet. |
+| `auth_username` | Login name applied at start. Empty keeps the current name. |
+| `auth_password` | Login password applied at start (masked). Empty = generated once on first start. |
+| `opencode_acp_url` | ACP endpoint of an OpenCode ACP server, e.g. `tcp://host:7801`. Empty leaves the agent untouched. |
+| `hermes_acp_url` | ACP endpoint of a Hermes ACP server, e.g. `tcp://host:7802`. Empty leaves the agent untouched. |
+
+## Agents (OpenCode / Hermes)
+AionUi drives both agents through the **Agent Client Protocol (ACP)**, which only
+speaks over stdio: it spawns `opencode acp` / `hermes acp` itself. An agent that
+runs in another add-on therefore needs a relay, because there is no ACP port to
+connect to.
+
+The image ships `acp-bridge.py` as `aionui-acp-bridge`. When `opencode_acp_url`
+or `hermes_acp_url` is set, the add-on writes a wrapper for that agent, stores it
+through `/api/agents/<id>/overrides` and runs a health check. Nothing has to be
+clicked in the UI.
+
+Run the listening half inside the add-on that owns the agent (same script, which
+only needs Python 3 and is part of this repository):
+
+```sh
+python3 acp-bridge.py listen tcp://0.0.0.0:7802 -- hermes acp
+```
+
+Then set `hermes_acp_url: tcp://<agent-add-on-host>:7802` here.
+
+Known limits of this Home Assistant installation:
+
+| Agent | Status |
+|---|---|
+| Hermes | `hermes acp` exists (`acp_adapter/entry.py`), but the Hermes add-on has no startup-hook mechanism, so the relay has to be started there. Do **not** run Hermes inside this add-on: it bootstraps a second Hermes runtime against the shared `/config`. |
+| OpenCode | The installed OpenCode add-on is the managed **V2** client (`opencode --help` lists only `terminal`, `run`, `api`, `status`); it has no `acp` subcommand, so there is no ACP server to bridge. |
+| OpenClaw | AionUi supports OpenClaw both as ACP agent and as a remote agent, but only when an `openclaw` binary or OpenClaw gateway is reachable from this container. |
 
 ## How the ingress path works
 Home Assistant proxies the add-on at `/api/hassio_ingress/<token>/` and **strips**
@@ -63,3 +96,5 @@ that prefix before forwarding, while the AionUi SPA requests root-absolute paths
 | Blank page / 502 in ingress | `aioncore` not up yet or crashed | Check the add-on log for `aioncore` lines, then `GET /health` from inside the container. |
 | API calls return Home Assistant pages | Ingress shim not served | Confirm `/__aionui_ingress.js` returns 200 via the ingress URL; check `nginx -t` output in the add-on log. |
 | `500` for `/` and assets | File permissions | Rebuild; the image sets `chmod -R a+rX /opt/aionui`. |
+| `Agent ...: ACP endpoint ... not reachable yet` in the log | No relay listening on that URL | Start `acp-bridge.py listen ...` in the add-on that owns the agent, then restart this add-on. |
+| Login rejected after changing the options | Options not applied yet | Restart the add-on; the options are applied after `aioncore` reports healthy. |
