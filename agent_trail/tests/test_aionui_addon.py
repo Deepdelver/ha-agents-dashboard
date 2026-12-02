@@ -127,12 +127,17 @@ def test_acp_agents_are_wired_from_options():
     config_text = read(CONFIG_YAML)
     assert "opencode_acp_url:" in config_text
     assert "hermes_acp_url:" in config_text
+    for key in ("openrouter_api_key:", "openai_api_key:", "anthropic_api_key:"):
+        assert key in config_text, f"missing provider key option {key}"
+    assert "password?" in config_text, "API key options must be masked"
 
     configure = read(CONFIGURE)
     assert "/api/agents/management" in configure, "agent ids must be looked up by backend"
     assert "/overrides" in configure, "agent command override must be stored through the API"
     assert "health-check" in configure, "a health check must run after configuring an agent"
     assert "aionui-acp-bridge connect" in configure, "the wrapper must use the packaged bridge"
+    assert "env_override" in configure, "API keys must be passed as env overrides"
+    assert "command -v" in configure, "local CLI detection should make agents easy to configure"
 
     bridge = read(BRIDGE)
     for mode in ('"connect"', '"listen"'):
@@ -143,6 +148,7 @@ def test_acp_agents_are_wired_from_options():
     dockerfile = read(DOCKERFILE)
     assert "python3-minimal" in dockerfile, "the bridge needs python3 in the image"
     assert "acp-bridge.py /usr/local/bin/aionui-acp-bridge" in dockerfile
+    assert "opencode" in dockerfile.lower(), "opencode CLI should be installed for local ACP"
 
 
 if __name__ == "__main__":

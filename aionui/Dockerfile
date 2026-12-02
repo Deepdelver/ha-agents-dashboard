@@ -46,6 +46,23 @@ RUN set -eux; \
     test -d /opt/aionui/static; \
     test -x /opt/aionui/bundled-aioncore/linux-*/aioncore
 
+# OpenCode CLI — gives AionUi a local ACP agent ("opencode acp") without
+# depending on another add-on container. Pinned; update with the AionUi bundle.
+ARG OPENCODE_VERSION=1.19.6
+RUN set -eux; \
+    arch="$(dpkg --print-architecture)"; \
+    case "${arch}" in \
+        amd64) oc_arch="x64-baseline" ;; \
+        arm64) oc_arch="arm64" ;; \
+        *) echo "unsupported arch: ${arch}" >&2; exit 1 ;; \
+    esac; \
+    url="https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${oc_arch}.tar.gz"; \
+    curl -fsSL "${url}" -o /tmp/opencode.tar.gz; \
+    tar -xzf /tmp/opencode.tar.gz -C /usr/local/bin opencode; \
+    chmod 755 /usr/local/bin/opencode; \
+    rm -f /tmp/opencode.tar.gz; \
+    /usr/local/bin/opencode --version
+
 COPY rootfs /
 COPY ingress-shim.js /opt/aionui/ingress-shim.js
 COPY acp-bridge.py /usr/local/bin/aionui-acp-bridge

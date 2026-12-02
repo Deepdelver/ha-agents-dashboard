@@ -15,7 +15,7 @@ the `aioncore` backend — behind Home Assistant Supervisor ingress.
 ## Versions
 | Component | Version |
 |---|---|
-| Add-on | 1.2.0 |
+| Add-on | 1.2.1 |
 | Upstream AionUi bundle | 2.1.47 (`v2.1.47-final`) |
 | aioncore backend | 0.1.58 |
 | Base image | `ghcr.io/home-assistant/<arch>-base-debian:bookworm` |
@@ -44,36 +44,54 @@ is true, so restarts never invalidate an existing password.
 | `log_level` | `aioncore` log level (`debug`, `info`, `warning`, `error`). |
 | `auth_username` | Login name applied at start. Empty keeps the current name. |
 | `auth_password` | Login password applied at start (masked). Empty = generated once on first start. |
-| `opencode_acp_url` | ACP endpoint of an OpenCode ACP server, e.g. `tcp://host:7801`. Empty leaves the agent untouched. |
-| `hermes_acp_url` | ACP endpoint of a Hermes ACP server, e.g. `tcp://host:7802`. Empty leaves the agent untouched. |
+| `openrouter_api_key` | Optional (masked). Passed as `OPENROUTER_API_KEY` to configured agents. |
+| `openai_api_key` | Optional (masked). Passed as `OPENAI_API_KEY` to configured agents. |
+| `anthropic_api_key` | Optional (masked). Passed as `ANTHROPIC_API_KEY` to configured agents. |
+| `opencode_acp_url` | ACP endpoint of an OpenCode ACP server, e.g. `tcp://host:7801`. Empty uses the local OpenCode CLI when installed. |
+| `hermes_acp_url` | ACP endpoint of a Hermes ACP server, e.g. `tcp://host:7802`. Empty uses the local Hermes CLI when installed. |
 
-## Agents (OpenCode / Hermes)
-AionUi drives both agents through the **Agent Client Protocol (ACP)**, which only
-speaks over stdio: it spawns `opencode acp` / `hermes acp` itself. An agent that
-runs in another add-on therefore needs a relay, because there is no ACP port to
-connect to.
+## Agents (OpenCode / Hermes / OpenClaw)
 
-The image ships `acp-bridge.py` as `aionui-acp-bridge`. When `opencode_acp_url`
-or `hermes_acp_url` is set, the add-on writes a wrapper for that agent, stores it
-through `/api/agents/<id>/overrides` and runs a health check. Nothing has to be
-clicked in the UI.
+AionUi drives agents through the **Agent Client Protocol (ACP)**, which speaks
+over stdio: it spawns `opencode acp` / `hermes acp` itself. There is no network
+ACP port, so an agent that runs in another add-on needs either a relay or a
+local CLI inside this container.
 
-Run the listening half inside the add-on that owns the agent (same script, which
-only needs Python 3 and is part of this repository):
+**What this add-on does on start (configure.sh):**
+
+1. Applies `auth_username` / `auth_password` to AionUi.
+2. For each agent with a configured `*_acp_url`, writes an `aionui-acp-bridge`
+   wrapper, stores it via `/api/agents/<id>/overrides`, and runs a health check.
+3. For each agent with no URL but a local CLI on `PATH`, stores the absolute
+   command path as override and runs a health check.
+4. Passes any set API-key options as `env_override` entries (values are never
+   logged).
+
+### Best practice in this Home Assistant setup
+
+| Agent | Recommended setup | Notes |
+|---|---|---|
+| **OpenCode** | Use the local CLI bundled in this image (detected automatically). Set `openrouter_api_key` / `openai_api_key` / `anthropic_api_key` as needed. | Gives full AionUi ACP control (chat, tool calls, permissions, tasks). This is a separate OpenCode instance from the OpenCode HA add-on; it uses the keys you provide. |
+| **Hermes** | Run `acp-bridge.py listen tcp://0.0.0.0:7802 -- hermes acp` in the Hermes add-on/container, then set `hermes_acp_url`. | Hermes has `hermes acp` and a rich toolset; bridging preserves its existing config/auth. Running Hermes inside this container is **not** recommended (it bootstraps a second runtime against `/config`). |
+| **OpenClaw** | Install/configure `openclaw` CLI where reachable, or connect as remote OpenClaw if a gateway is reachable. | AionUi remote agents currently support OpenClaw only. OpenClaw gateway in HA add-ons is often loopback-bound; check bind/auth before exposing. |
+
+### ACP bridge (cross-add-on)
+
+The image ships `acp-bridge.py` as `aionui-acp-bridge` (stdlib Python only):
 
 ```sh
+# On the add-on that owns the agent:
 python3 acp-bridge.py listen tcp://0.0.0.0:7802 -- hermes acp
+
+# In this add-on, set:
+#   hermes_acp_url: tcp://<agent-host>:7802
 ```
 
-Then set `hermes_acp_url: tcp://<agent-add-on-host>:7802` here.
+### Task/control insight
 
-Known limits of this Home Assistant installation:
-
-| Agent | Status |
-|---|---|
-| Hermes | `hermes acp` exists (`acp_adapter/entry.py`), but the Hermes add-on has no startup-hook mechanism, so the relay has to be started there. Do **not** run Hermes inside this add-on: it bootstraps a second Hermes runtime against the shared `/config`. |
-| OpenCode | The installed OpenCode add-on is the managed **V2** client (`opencode --help` lists only `terminal`, `run`, `api`, `status`); it has no `acp` subcommand, so there is no ACP server to bridge. |
-| OpenClaw | AionUi supports OpenClaw both as ACP agent and as a remote agent, but only when an `openclaw` binary or OpenClaw gateway is reachable from this container. |
+- AionUi gives session/chat/tool control for agents it can drive over ACP.
+- Hermes also exposes an OpenAI-compatible/API server and jobs/sessions endpoints when its gateway/API server is enabled; use that for job/task visibility outside AionUi.
+- OpenCode has `opencode serve/web` and CLI; the HA OpenCode add-on is a managed V2 client and is separate from AionUi's local OpenCode CLI.
 
 ## How the ingress path works
 Home Assistant proxies the add-on at `/api/hassio_ingress/<token>/` and **strips**

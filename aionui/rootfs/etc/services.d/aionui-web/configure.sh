@@ -64,13 +64,25 @@ agent_id() {
             '.data[] | select(.backend == $backend) | .id' 2>/dev/null | head -n 1
 }
 
-configure_agent() {
-    local backend=$1 url=$2 id wrapper override result status message
+agent_env_overrides() {
+    # Build a JSON array of {name,value} from optional add-on options. Keys are
+    # passed only when set; values never logged.
+    local env_json="[]"
+    local name opt val
+    for name in OPENROUTER_API_KEY OPENAI_API_KEY ANTHROPIC_API_KEY; do
+        opt="$(printf '%s' "${name}" | tr '[:upper:]' '[:lower:]')"
+        val="$(bashio::config "${opt}" 2>/dev/null || true)"
+        if [ -n "${val}" ]; then
+            env_json="$(printf '%s' "${env_json}" | jq --arg n "${name}" --arg v "${val}" '. + [{name:$n,value:$v}]')"
+        fi
+    done
+    printf '%s' "${env_json}"
+}
 
-    if [ -z "${url}" ]; then
-        bashio::log.info "Agent ${backend}: no ACP endpoint configured, left unchanged."
-        return 0
-    fi
+configure_agent() {
+    local backend=$1 url=$2 id wrapper override result status message local_cmd
+    local env_json
+    env_json="$(agent_env_overrides)"
 
     id="$(agent_id "${backend}")"
     if [ -z "${id}" ] || [ "${id}" = "null" ]; then
@@ -78,18 +90,28 @@ configure_agent() {
         return 0
     fi
 
-    wrapper="${STATE_DIR}/acp-${backend}.sh"
-    {
-        printf '#!/bin/sh\n'
-        printf 'exec /usr/local/bin/aionui-acp-bridge connect %s\n' "$(printf "'%s'" "${url}")"
-    } > "${wrapper}"
-    chmod 755 "${wrapper}"
+    if [ -n "${url}" ]; then
+        wrapper="${STATE_DIR}/acp-${backend}.sh"
+        {
+            printf '#!/bin/sh\n'
+            printf 'exec /usr/local/bin/aionui-acp-bridge connect %s\n' "$(printf "'%s'" "${url}")"
+        } > "${wrapper}"
+        chmod 755 "${wrapper}"
+        override="$(jq -nc --arg command "${wrapper}" --argjson env "${env_json}" \
+            '{command_override:$command, env_override:$env}')"
+    else
+        local_cmd="$(command -v "${backend}" 2>/dev/null || true)"
+        if [ -z "${local_cmd}" ]; then
+            bashio::log.info "Agent ${backend}: no ACP endpoint and no local CLI found, left unchanged."
+            return 0
+        fi
+        override="$(jq -nc --arg command "${local_cmd}" --argjson env "${env_json}" \
+            '{command_override:$command, env_override:$env}')"
+        bashio::log.info "Agent ${backend}: using local CLI ${local_cmd}."
+    fi
 
-    # command_override replaces the CLI binary; aioncore keeps the agent's
-    # configured arguments, which the bridge wrapper ignores.
-    override="$(jq -nc --arg command "${wrapper}" '{command_override:$command}')"
     if ! api PUT "/api/agents/${id}/overrides" "${override}" >/dev/null; then
-        bashio::log.warning "Agent ${backend}: could not store the ACP endpoint override."
+        bashio::log.warning "Agent ${backend}: could not store the agent override."
         return 0
     fi
 
@@ -98,9 +120,9 @@ configure_agent() {
     message="$(printf '%s' "${result}" | jq -r '.data.last_check_error_message // empty' 2>/dev/null || true)"
 
     if [ "${status}" = "online" ] || [ "${status}" = "ready" ] || [ "${status}" = "available" ]; then
-        bashio::log.info "Agent ${backend}: ACP endpoint ${url} reachable (status: ${status})."
+        bashio::log.info "Agent ${backend}: ready (status: ${status})."
     else
-        bashio::log.warning "Agent ${backend}: ACP endpoint ${url} not reachable yet (status: ${status}${message:+ — ${message}})."
+        bashio::log.warning "Agent ${backend}: not ready (status: ${status}${message:+ — ${message}})."
     fi
 }
 

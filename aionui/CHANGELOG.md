@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.1
+- Install the `opencode` CLI (pinned release binary) in the image so the
+  builtin OpenCode ACP agent is detected without manual PATH setup.
+- Add optional `openrouter_api_key`, `openai_api_key`, `anthropic_api_key`
+  options (masked) and pass them to the OpenCode/Hermes agent overrides as
+  environment variables when set.
+- When an agent CLI is installed locally, configure.sh now sets
+  `command_override` to the absolute path and runs a health check, so agents
+  become usable without an ACP relay URL.
+- Document the practical HA setup: OpenCode works locally in AionUi with a
+  provider key; Hermes/OpenClaw are best connected via their own add-ons or via
+  the ACP bridge / remote OpenClaw connection.
+
+
 ## 1.2.0
 - Added `auth_username` and `auth_password` options. The add-on applies them to
   `aioncore` on every start, so the login no longer has to be generated and
