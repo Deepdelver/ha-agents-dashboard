@@ -1,13 +1,19 @@
 #!/usr/bin/with-contenv bashio
 set -euo pipefail
 
-bashio::log.info "Setting up AionUi add-on..."
+bashio::log.info "Preparing AionUi add-on..."
 
-PORT=$(bashio::config 'port' || echo "3000")
-LOG_LEVEL=$(bashio::config 'log_level' || echo "info")
+LOG_LEVEL="$(bashio::config 'log_level' || echo info)"
+# Fixed by config.yaml (ingress_port) so the Supervisor can always reach nginx.
+PORT=3000
 
-echo "${PORT}" > /var/run/aionui_port
-echo "${LOG_LEVEL}" > /var/run/aionui_loglevel
+mkdir -p /data/aionui /run/aionui
+echo "${LOG_LEVEL}" > /run/aionui/log_level
+echo "${PORT}" > /run/aionui/ingress_port
 
-mkdir -p /data/aionui
-bashio::log.info "AionUi initialized on port ${PORT}"
+# Render the ingress reverse-proxy config for the port the Supervisor assigned.
+sed "s/__PORT__/${PORT}/g" /etc/nginx.conf.template > /run/aionui/nginx.conf
+
+nginx -t -c /run/aionui/nginx.conf
+
+bashio::log.info "AionUi configured: ingress port ${PORT}, log level ${LOG_LEVEL}, data in /data/aionui"

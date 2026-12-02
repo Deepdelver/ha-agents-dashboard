@@ -6,7 +6,7 @@ This repo is structured like the Hindsight HAOS add-on repo.
 
 ## Add-ons
 
-- **AionUi** (`aionui`): Unified AI Agent Control Center for Hermes Agent, OpenCode, and OpenClaw. Packaged as an HA Supervisor Ingress Add-on with a bundled Node and Bun runtime (`v1.0.0`, architectures: `aarch64`, `amd64`).
+- **AionUi** (`aionui`): Unified AI Agent Control Center for Hermes Agent, OpenCode, and OpenClaw. Runs the upstream AionUi web build (SPA + `aioncore` backend, pinned to 2.1.47) behind an nginx ingress layer (`v1.1.0`, architectures: `aarch64`, `amd64`).
 - **Agent Trail** (`2ae8a5e0_agent_trail`, port 3030): Local agent observability dashboard (based on [agent-trail](https://github.com/camtrik/agent-trail)). Shows sessions, token usage/cost, tool calls across supported agents (where data is accessible).
 
 ### Architectural Decision: Agent Trail vs General UIs

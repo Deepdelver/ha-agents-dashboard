@@ -3,15 +3,50 @@ FROM ${BUILD_FROM}
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-RUN apk add --no-cache nodejs npm curl bash git unzip
+# Upstream AionUi publishes a headless web bundle (SPA + the aioncore backend
+# binary) as a GitHub release asset. v2.1.47-final is the newest tag that still
+# ships one: later tags have no release assets at all, and the Dockerfile in the
+# upstream repo references build scripts that do not exist (build:renderer:web,
+# scripts/build-server.mjs), so building from source is not reproducible.
+ARG AIONUI_VERSION="2.1.47"
+ARG AIONUI_TAG="v2.1.47-final"
 
-RUN curl -fsSL https://bun.sh/install | bash
-ENV PATH="/root/.bun/bin:$PATH"
+# aioncore is a Rust binary that needs glibc, hence the Debian base image; nginx
+# fronts it for Home Assistant ingress. libicu is required by the officecli
+# component that aioncore installs at runtime.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        jq \
+        nginx \
+        libicu72 \
+        libstdc++6 \
+    && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /opt/aionui
-RUN npm install -g @iofficeai/aionui || mkdir -p /opt/aionui
+RUN set -eux; \
+    arch="$(dpkg --print-architecture)"; \
+    case "${arch}" in \
+        amd64) asset_arch="x86_64" ;; \
+        arm64) asset_arch="arm64" ;; \
+        *) echo "Unsupported architecture: ${arch}" >&2; exit 1 ;; \
+    esac; \
+    tarball="aionui-web-${AIONUI_VERSION}-linux-${asset_arch}.tar.gz"; \
+    url="https://github.com/iOfficeAI/AionUi/releases/download/${AIONUI_TAG}/${tarball}"; \
+    curl -fsSL "${url}" -o "/tmp/${tarball}"; \
+    curl -fsSL "${url}.sha256" -o /tmp/aionui.sha256; \
+    expected="$(awk '{print $1}' /tmp/aionui.sha256)"; \
+    actual="$(sha256sum "/tmp/${tarball}" | awk '{print $1}')"; \
+    [ "${expected}" = "${actual}" ] || { echo "checksum mismatch for ${tarball}" >&2; exit 1; }; \
+    mkdir -p /opt/aionui; \
+    tar -xzf "/tmp/${tarball}" -C /opt/aionui --strip-components=1 \
+        aionui-web/static aionui-web/bundled-aioncore; \
+    rm -f "/tmp/${tarball}" /tmp/aionui.sha256; \
+    test -d /opt/aionui/static; \
+    test -x /opt/aionui/bundled-aioncore/linux-*/aioncore
 
 COPY rootfs /
-RUN chmod +x /etc/services.d/aionui/run 2>/dev/null || true
-RUN chmod +x /etc/services.d/aionui/finish 2>/dev/null || true
-RUN chmod +x /etc/cont-init.d/10-setup.sh 2>/dev/null || true
+COPY ingress-shim.js /opt/aionui/ingress-shim.js
+
+RUN chmod +x /etc/cont-init.d/*.sh /etc/services.d/*/run /etc/services.d/*/finish \
+    && chmod -R a+rX /opt/aionui

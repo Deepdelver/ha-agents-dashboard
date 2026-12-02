@@ -2,7 +2,7 @@ arch:
   - aarch64
   - amd64
 backup: cold
-description: "Unified AI Agent Control Center (AionUi) for Hermes Agent, OpenCode, and OpenClaw with HA Supervisor Ingress and bundled Node/Bun runtime."
+description: "Unified AI Agent Control Center (AionUi) for Hermes Agent, OpenCode, and OpenClaw. Runs the upstream AionUi web build (aioncore backend) behind Home Assistant Supervisor Ingress."
 init: false
 ingress: true
 ingress_port: 3000
@@ -30,7 +30,7 @@ schema:
 slug: aionui
 startup: services
 url: https://github.com/Deepdelver/ha-agents-dashboard
-version: "1.0.0"
+version: "1.1.0"
 ports:
   "3000/tcp": null
 webui: "http://[HOST]:[PORT:3000]"

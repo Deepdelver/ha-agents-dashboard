@@ -1,5 +1,6 @@
 {
-  "aionui": "1.0.0",
-  "node": "20.x",
-  "bun": "1.1.x"
+  "aionui": "1.1.0",
+  "upstream": "2.1.47",
+  "aioncore": "0.1.58",
+  "nginx": "bookworm"
 }

@@ -1,0 +1,30 @@
+#!/usr/bin/with-contenv bashio
+set -euo pipefail
+
+LOG_LEVEL="$(cat /run/aionui/log_level 2>/dev/null || echo info)"
+
+CORE_ARCH="$(uname -m)"
+case "${CORE_ARCH}" in
+    x86_64) CORE_ARCH="x64" ;;
+    aarch64) CORE_ARCH="arm64" ;;
+esac
+CORE_BIN="/opt/aionui/bundled-aioncore/linux-${CORE_ARCH}/aioncore"
+
+if [ ! -x "${CORE_BIN}" ]; then
+    bashio::log.error "aioncore binary missing for ${CORE_ARCH}: ${CORE_BIN}"
+    exit 1
+fi
+
+export HOME=/data/aionui
+export AIONUI_LOG_LEVEL="${LOG_LEVEL}"
+
+# --local disables aioncore's own authentication because Home Assistant ingress
+# already authenticates the request; the SPA still needs a login session, which
+# is created once on first start (see the web service).
+bashio::log.info "Starting aioncore on 127.0.0.1:25808 (data: /data/aionui)"
+exec "${CORE_BIN}" \
+    --host 127.0.0.1 \
+    --port 25808 \
+    --data-dir /data/aionui \
+    --local \
+    --log-level "${LOG_LEVEL}"

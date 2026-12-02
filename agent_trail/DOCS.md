@@ -30,7 +30,7 @@ Runs [agent-trail](https://github.com/camtrik/agent-trail) and AionUi to provide
 |---|---|---|---|---|
 | `/api/health` | GET | 200, 500 | `{"status": "ok", "uptime": float}` | In-memory process health check |
 | `/api/config` | GET, POST | 200, 400, 500 | `{"port": int, "log_level": str, "paths": {...}}` | Add-on options json & config file read/write |
-| `/api/sessions` | GET | 200, 401, 500 | `{"sessions": [{"id": str, "agent": str, "tokens": int, "cost": float}]}` | SQLite `state.db` / local JSON session logs under `/share` or `/addon_configs` |
+| `/api/sessions` | GET | 200, 401, 403, 500 | `{"sessions": [{"id": str, "agent": str, "tokens": int, "cost": float}]}` | SQLite `state.db` / local JSON session logs under `/share` or `/addon_configs` |
 | `/api/metrics` | GET | 200, 401, 500 | `{"qps": float, "p95_latency_ms": float, "active_agents": int}` | Aggregated metrics collector & telemetry ring buffer |
 
 ## Quantitative Acceptance Criteria
