@@ -27,7 +27,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "setup_gh_issues.py"
 TEMPLATE_DIR = ROOT / ".github" / "ISSUE_TEMPLATE"
-REPO_SLUG = "Deepdelver/hindsight-haos"
+REPO_SLUG = "Deepdelver/ha-agents-dashboard"
 
 BUG_LABELS = 'labels: ["bug", "zerofactory"]'
 FEATURE_LABELS = 'labels: ["feature", "zerofactory"]'
@@ -54,7 +54,7 @@ def completed(returncode=0, stdout="", stderr=""):
 
 
 def run_detection(mod, output, returncode=0):
-    with patch.object(mod.subprocess, "run", return_value=completed(returncode, output)):
+    with patch("subprocess.run", return_value=completed(returncode, output)):
         return mod.detect_repo_from_git(ROOT)
 
 
@@ -97,7 +97,7 @@ def main():
         ok &= check("config disables blank issues", "blank_issues_enabled: false" in config_text)
         ok &= check(
             "config points at this repository's Discussions",
-            "https://github.com/Deepdelver/hindsight-haos/discussions" in config_text,
+            "https://github.com/Deepdelver/ha-agents-dashboard/discussions" in config_text,
         )
         ok &= check("config offers a Discussions contact link", "GitHub Discussions" in config_text)
         ok &= check(
@@ -184,9 +184,9 @@ def main():
 
         # --- 5. Git remote detection ------------------------------------------
         for remote in (
-            "https://github.com/Deepdelver/hindsight-haos.git\n",
-            "git@github.com:Deepdelver/hindsight-haos.git\n",
-            "https://github.com/Deepdelver/hindsight-haos\n",
+            "https://github.com/Deepdelver/ha-agents-dashboard.git\n",
+            "git@github.com:Deepdelver/ha-agents-dashboard.git\n",
+            "https://github.com/Deepdelver/ha-agents-dashboard\n",
         ):
             ok &= check(
                 f"detects repo from {remote.strip()}",
