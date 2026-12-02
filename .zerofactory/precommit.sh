@@ -2,4 +2,5 @@
 set -e
 echo "Running Zero Factory precommit checks for deepdelver-ha-agents-dashboard..."
 python3 agent_trail/tests/test_supervisor_auth.py
+python3 agent_trail/tests/test_spec_contracts.py
 echo "Precommit checks passed successfully!"
