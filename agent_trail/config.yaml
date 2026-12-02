@@ -2,33 +2,38 @@ arch:
   - aarch64
   - amd64
 backup: cold
-description: "Graphical insights dashboard for AI coding agents (agent-trail). Tracks sessions, tokens/cost, tool calls across supported agents where data is available."
+description: "Graphical insights dashboard for AI coding agents (Agent Trail / AionUi). Tracks sessions, tokens/cost, tool calls and agent integrations for Hermes, OpenCode, OpenClaw."
 init: false
-ingress: false
+ingress: true
+ingress_port: 3030
 map:
   - type: share
     read_only: true
   - type: app_config
     read_only: true
-name: Agent Trail
+name: Agent Trail / AionUi
 options:
   port: 3030
   log_level: info
+  auth_mode: "ingress"
   claude_projects_dir: ""
   opencode_db_path: ""
   codex_sessions_dir: ""
   openclaw_dir: ""
+  hermes_endpoint: ""
 schema:
   port: port
   log_level: list(debug|info|warning|error)
+  auth_mode: list(ingress|token|none)
   claude_projects_dir: str
   opencode_db_path: str
   codex_sessions_dir: str
   openclaw_dir: str
+  hermes_endpoint: str
 slug: agent_trail
 startup: services
 url: https://github.com/Deepdelver/ha-agents-dashboard
-version: "0.1.3"
+version: "0.1.4"
 ports:
   "3030/tcp": 3030
 webui: "http://[HOST]:[PORT:3030]"
