@@ -111,3 +111,48 @@ Als een update of configuratiewijziging van de add-on problemen veroorzaakt:
      git checkout <previous-commit-hash>
      ```
    - Synchroniseer de wijzigingen met Home Assistant (herlaad repository in Add-on Store).
+
+---
+
+## 7. Standaard workflow voor add-on repo's (verplicht)
+
+Elke wijziging aan een add-on in deze repository doorloopt dezelfde keten:
+**wijzigen → valideren → commit → push → store reload → (her)installeren → starten → logs → ingress → bewijs**.
+
+### 7.1 Stappen
+
+1. **Wijzig code/config** onder `<addon>/`.
+2. **Versie bumpen** in `<addon>/config.yaml` (`version:`). Zonder bump ziet Home Assistant geen nieuwe versie.
+3. **Lokaal valideren:** `bash .zerofactory/precommit.sh` (moet slagen).
+4. **Committen en pushen:**
+   ```bash
+   git add -A
+   git commit -m "<type>(<addon>): <beschrijving>"
+   git push origin main
+   ```
+5. **Store verversen** — verplicht na een nieuwe add-on of versie:
+   `POST /store/reload` via de Supervisor API.
+6. **(Her)installeren** van de add-on:
+   - Nieuw: `POST /addons/install` met `{"addon": "<repo_slug>_<addon>"}`.
+   - Update: `POST /addons/<slug>/update` (of uninstall + install als de Dockerfile/build is gewijzigd).
+7. **Starten:** `POST /addons/<slug>/start` en wachten tot `state == started`.
+8. **Logs bekijken:** `GET /addons/<slug>/logs`. Controleer op fatal errors, crash-loops en de verwachte startregel. Bewaar een tail als bewijs.
+9. **Ingress verifiëren:** `GET /addons/<slug>/info` → `ingress: true` + `ingress_port`. Open de UI via het HA-paneel of `https://<ha>/api/hassio_ingress/<token>/` en bevestig dat de UI laadt (HTTP 200, geen lege pagina).
+10. **Bewijs vastleggen** in de taak/PR: commit SHA, add-on versie, `state`, logfragment en ingress-resultaat.
+
+### 7.2 Harde definitie van done
+Een add-on-taak is **pas done** als: geïnstalleerd → `state=started` → logs zonder fatal errors → **bereikbaar via ingress**. Een gemergede PR of bijgewerkte documentatie is géén done-bewijs.
+
+### 7.3 Autorisatie (belangrijk)
+- Gebruik een **admin long-lived access token** via de HA WebSocket API (`wss://homeassistant:8123/api/websocket`, commando `supervisor/api`). Zet nooit tokens in de repo of logs.
+- De standaard add-on `SUPERVISOR_TOKEN` heeft een beperkte `default`-rol en geeft **403** op install/store-endpoints. Dat is geen bug in de add-on.
+- Custom-repo add-ons krijgen een slug met repo-prefix, bijvoorbeeld `2ae8a5e0_aionui` (repo `2ae8a5e0`). Gebruik altijd de volledige slug.
+
+### 7.4 Veelvoorkomende valkuilen
+| Probleem | Oorzaak | Oplossing |
+|---|---|---|
+| Nieuwe add-on niet in store | Store niet ververst | `POST /store/reload`, daarna opnieuw zoeken |
+| Oude versie na push | `version:` niet gebumpt | Versie bumpen en opnieuw pushen |
+| Install 403 | Beperkte `SUPERVISOR_TOKEN` | Admin-token via HA WebSocket `supervisor/api` |
+| Add-on start niet | Build- of configfout | `GET /addons/<slug>/logs`, fix en reinstall |
+| Ingress 404/502 | Verkeerde poort of `ingress: false` | `ingress_port` gelijk maken aan de app-poort |
