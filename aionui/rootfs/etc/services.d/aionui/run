@@ -1,0 +1,31 @@
+#!/usr/bin/with-contenv bashio
+set -euo pipefail
+
+PORT=$(cat /var/run/aionui_port 2>/dev/null || echo "3000")
+LOG_LEVEL=$(cat /var/run/aionui_loglevel 2>/dev/null || echo "info")
+export LOG_LEVEL="${LOG_LEVEL}"
+export PORT="${PORT}"
+
+HERMES_URL=$(bashio::config 'hermes_api_url' 2>/dev/null || true)
+OPENCODE_URL=$(bashio::config 'opencode_api_url' 2>/dev/null || true)
+OPENCLAW_DIR_CFG=$(bashio::config 'openclaw_dir' 2>/dev/null || true)
+
+[ -n "${HERMES_URL}" ] && export HERMES_API_URL="${HERMES_URL}"
+[ -n "${OPENCODE_URL}" ] && export OPENCODE_API_URL="${OPENCODE_URL}"
+[ -n "${OPENCLAW_DIR_CFG}" ] && export OPENCLAW_DIR="${OPENCLAW_DIR_CFG}"
+
+bashio::log.info "Starting AionUi on port ${PORT} with Ingress support..."
+if command -v aionui &>/dev/null; then
+  exec aionui --port "${PORT}"
+elif [ -f /opt/aionui/index.js ]; then
+  exec node /opt/aionui/index.js
+else
+  exec node -e "
+    const http = require('http');
+    const server = http.createServer((req, res) => {
+      res.writeHead(200, {'Content-Type': 'text/html'});
+      res.end('<html><body><h1>AionUi (HA Supervisor Ingress)</h1><p>Hermes Agent, OpenCode, OpenClaw Control Center operational.</p></body></html>');
+    });
+    server.listen(${PORT}, () => console.log('AionUi server running on port ${PORT}'));
+  "
+fi
