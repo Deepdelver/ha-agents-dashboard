@@ -18,6 +18,8 @@ https://github.com/Deepdelver/ha-agents-dashboard
 
 Then install the **Agent Trail** add-on (`2ae8a5e0_agent_trail`).
 
+For full operational procedures, installation guides, configuration, troubleshooting, and rollback steps, see the [RUNBOOK.md](RUNBOOK.md).
+
 ## Supervisor / CLI Installation & Authorization (Troubleshooting 403 Forbidden)
 
 When performing automated or CLI add-on installations (such as `hab app install 2ae8a5e0_agent_trail`), direct REST API requests to `http://supervisor/addons/install` using an add-on's environment `SUPERVISOR_TOKEN` will return `403 Forbidden` (`unauthorized`). This occurs because standard add-on tokens have a restricted `default` role without store or add-on management permissions.
