@@ -6,7 +6,10 @@ This repo is structured like the Hindsight HAOS add-on repo.
 
 ## Add-ons
 
-- **agent-trail**: Local agent observability dashboard (based on [agent-trail](https://github.com/camtrik/agent-trail)). Shows sessions, token usage/cost, tool calls across supported agents (where data is accessible).
+- **agent-trail** (`2ae8a5e0_agent_trail`, port 3030): Local agent observability dashboard (based on [agent-trail](https://github.com/camtrik/agent-trail)). Shows sessions, token usage/cost, tool calls across supported agents (where data is accessible).
+
+### Architectural Decision: Agent Trail vs General UIs
+- **Needed alongside other UIs**: Yes. Agent Trail (`2ae8a5e0_agent_trail`, port 3030) is specialized in granular telemetry (token economics, cost tracking, tool call replay and debugging) rather than general chat or project management. It is actively maintained and required in parallel with general cowork interfaces.
 
 ## Installation (custom repo)
 
