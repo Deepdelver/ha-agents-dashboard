@@ -16,7 +16,25 @@ Add this repository URL in Home Assistant: **Settings → Add-ons → Add-on Sto
 https://github.com/Deepdelver/ha-agents-dashboard
 ```
 
-Then install the **Agent Trail** add-on.
+Then install the **Agent Trail** add-on (`2ae8a5e0_agent_trail`).
+
+## Supervisor / CLI Installation & Authorization (Troubleshooting 403 Forbidden)
+
+When performing automated or CLI add-on installations (such as `hab app install 2ae8a5e0_agent_trail`), direct REST API requests to `http://supervisor/addons/install` using an add-on's environment `SUPERVISOR_TOKEN` will return `403 Forbidden` (`unauthorized`). This occurs because standard add-on tokens have a restricted `default` role without store or add-on management permissions.
+
+### Working Solutions & Fallbacks
+
+1. **HA WebSocket API Method (Recommended for Agent/CLI Automation)**:
+   Authenticate against the Home Assistant WebSocket API (`wss://homeassistant:8123/api/websocket`) using an HA admin long-lived access token (or BWS-managed admin token) and invoke the `supervisor/api` command:
+   ```json
+   {"id": 1, "type": "supervisor/api", "endpoint": "/addons/install", "method": "post", "data": {"addon": "2ae8a5e0_agent_trail"}}
+   ```
+   The WebSocket `supervisor/api` bridge accepts admin user tokens that are rejected by direct REST endpoints (`/api/hassio/*`).
+
+2. **Home Assistant UI Fallback**:
+   - Navigate to **Settings** → **Add-ons** → **Add-on Store** → **⋮** (top right) → **Repositories**.
+   - Add repository URL: `https://github.com/Deepdelver/ha-agents-dashboard`.
+   - Find and install **Agent Trail** (`2ae8a5e0_agent_trail`).
 
 ## Notes
 

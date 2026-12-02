@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -e
+echo "Running Zero Factory precommit checks for deepdelver-ha-agents-dashboard..."
+python3 agent_trail/tests/test_supervisor_auth.py
+echo "Precommit checks passed successfully!"
