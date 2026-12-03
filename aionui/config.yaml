@@ -44,7 +44,7 @@ schema:
 slug: aionui
 startup: services
 url: https://github.com/Deepdelver/ha-agents-dashboard
-version: "1.2.2"
+version: "1.2.3"
 ports:
   "3000/tcp": null
 webui: "http://[HOST]:[PORT:3000]"

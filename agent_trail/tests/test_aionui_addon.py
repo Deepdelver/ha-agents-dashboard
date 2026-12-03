@@ -152,6 +152,8 @@ def test_omniroute_provider_is_wired():
         "configure step must generate the OpenCode provider config"
     assert ".config/opencode" in configure and "opencode.json" in configure, \
         "the provider config must be written to the OpenCode config dir"
+    assert "/data/aionui/.config/opencode" in configure, \
+        "the config must live under aioncore's HOME (/data/aionui), not /root"
     assert "{env:OMNIROUTE_API_KEY}" in configure, \
         "the key must be referenced via env, never written to the file"
     assert "OMNIROUTE_API_KEY" in configure, "the key must be passed as an env override"

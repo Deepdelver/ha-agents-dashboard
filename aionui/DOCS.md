@@ -15,7 +15,7 @@ the `aioncore` backend — behind Home Assistant Supervisor ingress.
 ## Versions
 | Component | Version |
 |---|---|
-| Add-on | 1.2.2 |
+| Add-on | 1.2.3 |
 | Upstream AionUi bundle | 2.1.47 (`v2.1.47-final`) |
 | aioncore backend | 0.1.58 |
 | Base image | `ghcr.io/home-assistant/<arch>-base-debian:bookworm` |
@@ -69,9 +69,10 @@ local CLI inside this container.
    command path as override and runs a health check.
 4. Passes any set API-key options as `env_override` entries (values are never
    logged).
-5. If `omniroute_api_key` is set, writes `${HOME}/.config/opencode/opencode.json`
-   with an OpenAI-compatible `omniroute` provider (key via `{env:OMNIROUTE_API_KEY}`)
-   so the local OpenCode CLI can use OmniRoute without any other provider.
+5. If `omniroute_api_key` is set, writes `/data/aionui/.config/opencode/opencode.json`
+   (aioncore's HOME) with an OpenAI-compatible `omniroute` provider (key via
+   `{env:OMNIROUTE_API_KEY}`) so the local OpenCode CLI can use OmniRoute without
+   any other provider.
 
 ### OmniRoute (recommended OpenCode backend here)
 

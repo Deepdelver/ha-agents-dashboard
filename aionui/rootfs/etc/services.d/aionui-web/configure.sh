@@ -82,6 +82,8 @@ agent_env_overrides() {
 write_opencode_provider_config() {
     # Point the local OpenCode CLI at an OpenAI-compatible OmniRoute gateway.
     # The API key is referenced via {env:...} so it never lands in the file.
+    # aioncore (the parent that spawns `opencode acp`) runs with HOME=/data/aionui,
+    # so OpenCode reads its config from /data/aionui/.config/opencode — not /root.
     local key base model cfg_dir cfg
     key="$(bashio::config 'omniroute_api_key' 2>/dev/null || true)"
     [ -z "${key}" ] && return 0
@@ -91,7 +93,7 @@ write_opencode_provider_config() {
     model="$(bashio::config 'omniroute_model' 2>/dev/null || true)"
     [ -z "${model}" ] && model="agy/gemini-3.1-flash-lite"
 
-    cfg_dir="${HOME:-/root}/.config/opencode"
+    cfg_dir="/data/aionui/.config/opencode"
     mkdir -p "${cfg_dir}"
     cfg="${cfg_dir}/opencode.json"
     jq -n --arg base "${base}" --arg model "${model}" \

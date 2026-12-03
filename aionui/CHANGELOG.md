@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.3
+- Fix the OpenCode provider config path: aioncore runs with `HOME=/data/aionui`,
+  so `opencode.json` is now written to `/data/aionui/.config/opencode/` (was
+  `/root/.config/opencode/`, which the spawned `opencode acp` never read).
+
 ## 1.2.2
 - Add OmniRoute support: new options `omniroute_api_key` (masked),
   `omniroute_base_url` (default `http://db21ed7f-omniroute:20128/api/v1`) and
