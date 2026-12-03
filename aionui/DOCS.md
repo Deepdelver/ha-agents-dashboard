@@ -15,7 +15,7 @@ the `aioncore` backend — behind Home Assistant Supervisor ingress.
 ## Versions
 | Component | Version |
 |---|---|
-| Add-on | 1.2.3 |
+| Add-on | 1.2.4 |
 | Upstream AionUi bundle | 2.1.47 (`v2.1.47-final`) |
 | aioncore backend | 0.1.58 |
 | Base image | `ghcr.io/home-assistant/<arch>-base-debian:bookworm` |
@@ -87,6 +87,10 @@ the add-on points the bundled OpenCode CLI at it:
   times; switch the model in AionUi when more capacity returns.
 - The key is passed only as an environment override and referenced in the config
   file as `{env:OMNIROUTE_API_KEY}`; it is never written to disk or logged.
+- **In AionUi, pick the model** `OmniRoute agy/gemini-3.1-flash-lite` in the
+  OpenCode agent's model dropdown for each conversation. The built-in default
+  (`OpenCode/Big Pickle`, a free Zen model) can hang; the OmniRoute model is the
+  verified working choice.
 
 ### Best practice in this Home Assistant setup
 

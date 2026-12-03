@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4
+- Docs: clarify that the OmniRoute model must be selected in AionUi's model
+  dropdown per conversation; the built-in default (OpenCode/Big Pickle) can hang.
+
+
 ## 1.2.3
 - Fix the OpenCode provider config path: aioncore runs with `HOME=/data/aionui`,
   so `opencode.json` is now written to `/data/aionui/.config/opencode/` (was
