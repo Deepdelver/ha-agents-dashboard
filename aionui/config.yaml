@@ -23,6 +23,9 @@ options:
   openrouter_api_key: ""
   openai_api_key: ""
   anthropic_api_key: ""
+  omniroute_api_key: ""
+  omniroute_base_url: "http://db21ed7f-omniroute:20128/api/v1"
+  omniroute_model: "agy/gemini-3.1-flash-lite"
   opencode_acp_url: ""
   hermes_acp_url: ""
 schema:
@@ -33,12 +36,15 @@ schema:
   openrouter_api_key: password?
   openai_api_key: password?
   anthropic_api_key: password?
+  omniroute_api_key: password?
+  omniroute_base_url: str?
+  omniroute_model: str?
   opencode_acp_url: str?
   hermes_acp_url: str?
 slug: aionui
 startup: services
 url: https://github.com/Deepdelver/ha-agents-dashboard
-version: "1.2.1"
+version: "1.2.2"
 ports:
   "3000/tcp": null
 webui: "http://[HOST]:[PORT:3000]"

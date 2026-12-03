@@ -139,6 +139,26 @@ def test_acp_agents_are_wired_from_options():
     assert "env_override" in configure, "API keys must be passed as env overrides"
     assert "command -v" in configure, "local CLI detection should make agents easy to configure"
 
+
+def test_omniroute_provider_is_wired():
+    """OmniRoute options must generate an OpenCode provider config without storing the key."""
+    config_text = read(CONFIG_YAML)
+    for key in ("omniroute_api_key:", "omniroute_base_url:", "omniroute_model:"):
+        assert key in config_text, f"missing OmniRoute option {key}"
+    assert "omniroute_api_key: password?" in config_text, "omniroute_api_key must be masked"
+
+    configure = read(CONFIGURE)
+    assert "write_opencode_provider_config" in configure, \
+        "configure step must generate the OpenCode provider config"
+    assert ".config/opencode" in configure and "opencode.json" in configure, \
+        "the provider config must be written to the OpenCode config dir"
+    assert "{env:OMNIROUTE_API_KEY}" in configure, \
+        "the key must be referenced via env, never written to the file"
+    assert "OMNIROUTE_API_KEY" in configure, "the key must be passed as an env override"
+    assert "write_opencode_provider_config\n" in configure or \
+        "write_opencode_provider_config" in configure.split("apply_login")[-1], \
+        "the provider config step must run at start"
+
     bridge = read(BRIDGE)
     for mode in ('"connect"', '"listen"'):
         assert mode in bridge, f"acp bridge must support {mode} mode"
@@ -158,4 +178,5 @@ if __name__ == "__main__":
     test_ingress_layer()
     test_login_is_configurable()
     test_acp_agents_are_wired_from_options()
+    test_omniroute_provider_is_wired()
     print("AionUi add-on packaging, runtime and ingress checks passed.")

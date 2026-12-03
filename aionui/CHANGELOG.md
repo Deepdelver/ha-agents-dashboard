@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.2
+- Add OmniRoute support: new options `omniroute_api_key` (masked),
+  `omniroute_base_url` (default `http://db21ed7f-omniroute:20128/api/v1`) and
+  `omniroute_model` (default `agy/gemini-3.1-flash-lite`).
+- When `omniroute_api_key` is set, configure.sh writes
+  `${HOME}/.config/opencode/opencode.json` with an OpenAI-compatible `omniroute`
+  provider (key referenced via `{env:OMNIROUTE_API_KEY}`, never stored in the
+  file) and passes the key to the agent as an environment override.
+- Document the OmniRoute setup and the verified working model.
+
 ## 1.2.1
 - Install the `opencode` CLI (pinned release binary) in the image so the
   builtin OpenCode ACP agent is detected without manual PATH setup.

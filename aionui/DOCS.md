@@ -15,7 +15,7 @@ the `aioncore` backend — behind Home Assistant Supervisor ingress.
 ## Versions
 | Component | Version |
 |---|---|
-| Add-on | 1.2.1 |
+| Add-on | 1.2.2 |
 | Upstream AionUi bundle | 2.1.47 (`v2.1.47-final`) |
 | aioncore backend | 0.1.58 |
 | Base image | `ghcr.io/home-assistant/<arch>-base-debian:bookworm` |
@@ -47,6 +47,9 @@ is true, so restarts never invalidate an existing password.
 | `openrouter_api_key` | Optional (masked). Passed as `OPENROUTER_API_KEY` to configured agents. |
 | `openai_api_key` | Optional (masked). Passed as `OPENAI_API_KEY` to configured agents. |
 | `anthropic_api_key` | Optional (masked). Passed as `ANTHROPIC_API_KEY` to configured agents. |
+| `omniroute_api_key` | Optional (masked). Enables the OmniRoute provider for the local OpenCode CLI (passed as `OMNIROUTE_API_KEY`). |
+| `omniroute_base_url` | OpenAI-compatible OmniRoute base URL. Default `http://db21ed7f-omniroute:20128/api/v1`. |
+| `omniroute_model` | Default OmniRoute model. Default `agy/gemini-3.1-flash-lite` (verified working). |
 | `opencode_acp_url` | ACP endpoint of an OpenCode ACP server, e.g. `tcp://host:7801`. Empty uses the local OpenCode CLI when installed. |
 | `hermes_acp_url` | ACP endpoint of a Hermes ACP server, e.g. `tcp://host:7802`. Empty uses the local Hermes CLI when installed. |
 
@@ -66,12 +69,29 @@ local CLI inside this container.
    command path as override and runs a health check.
 4. Passes any set API-key options as `env_override` entries (values are never
    logged).
+5. If `omniroute_api_key` is set, writes `${HOME}/.config/opencode/opencode.json`
+   with an OpenAI-compatible `omniroute` provider (key via `{env:OMNIROUTE_API_KEY}`)
+   so the local OpenCode CLI can use OmniRoute without any other provider.
+
+### OmniRoute (recommended OpenCode backend here)
+
+[OmniRoute](https://github.com/Deepdelver) is an OpenAI-compatible router add-on
+(`db21ed7f_omniroute`) on the same `hassio` network. Set `omniroute_api_key` and
+the add-on points the bundled OpenCode CLI at it:
+
+- `omniroute_base_url` default `http://db21ed7f-omniroute:20128/api/v1`
+  (host-LAN alternative: `http://192.168.1.251:20128/api/v1`).
+- `omniroute_model` default `agy/gemini-3.1-flash-lite` — verified working with
+  the OmniRoute key. Many `auto/*` and "cooling down" models are unavailable at
+  times; switch the model in AionUi when more capacity returns.
+- The key is passed only as an environment override and referenced in the config
+  file as `{env:OMNIROUTE_API_KEY}`; it is never written to disk or logged.
 
 ### Best practice in this Home Assistant setup
 
 | Agent | Recommended setup | Notes |
 |---|---|---|
-| **OpenCode** | Use the local CLI bundled in this image (detected automatically). Set `openrouter_api_key` / `openai_api_key` / `anthropic_api_key` as needed. | Gives full AionUi ACP control (chat, tool calls, permissions, tasks). This is a separate OpenCode instance from the OpenCode HA add-on; it uses the keys you provide. |
+| **OpenCode** | Use the local CLI bundled in this image (detected automatically), backed by OmniRoute (`omniroute_api_key`) or a direct provider key. | Gives full AionUi ACP control (chat, tool calls, permissions, tasks). This is a separate OpenCode instance from the OpenCode HA add-on. |
 | **Hermes** | Run `acp-bridge.py listen tcp://0.0.0.0:7802 -- hermes acp` in the Hermes add-on/container, then set `hermes_acp_url`. | Hermes has `hermes acp` and a rich toolset; bridging preserves its existing config/auth. Running Hermes inside this container is **not** recommended (it bootstraps a second runtime against `/config`). |
 | **OpenClaw** | Install/configure `openclaw` CLI where reachable, or connect as remote OpenClaw if a gateway is reachable. | AionUi remote agents currently support OpenClaw only. OpenClaw gateway in HA add-ons is often loopback-bound; check bind/auth before exposing. |
 

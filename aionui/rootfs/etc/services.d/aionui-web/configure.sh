@@ -69,7 +69,7 @@ agent_env_overrides() {
     # passed only when set; values never logged.
     local env_json="[]"
     local name opt val
-    for name in OPENROUTER_API_KEY OPENAI_API_KEY ANTHROPIC_API_KEY; do
+    for name in OPENROUTER_API_KEY OPENAI_API_KEY ANTHROPIC_API_KEY OMNIROUTE_API_KEY; do
         opt="$(printf '%s' "${name}" | tr '[:upper:]' '[:lower:]')"
         val="$(bashio::config "${opt}" 2>/dev/null || true)"
         if [ -n "${val}" ]; then
@@ -77,6 +77,32 @@ agent_env_overrides() {
         fi
     done
     printf '%s' "${env_json}"
+}
+
+write_opencode_provider_config() {
+    # Point the local OpenCode CLI at an OpenAI-compatible OmniRoute gateway.
+    # The API key is referenced via {env:...} so it never lands in the file.
+    local key base model cfg_dir cfg
+    key="$(bashio::config 'omniroute_api_key' 2>/dev/null || true)"
+    [ -z "${key}" ] && return 0
+
+    base="$(bashio::config 'omniroute_base_url' 2>/dev/null || true)"
+    [ -z "${base}" ] && base="http://db21ed7f-omniroute:20128/api/v1"
+    model="$(bashio::config 'omniroute_model' 2>/dev/null || true)"
+    [ -z "${model}" ] && model="agy/gemini-3.1-flash-lite"
+
+    cfg_dir="${HOME:-/root}/.config/opencode"
+    mkdir -p "${cfg_dir}"
+    cfg="${cfg_dir}/opencode.json"
+    jq -n --arg base "${base}" --arg model "${model}" \
+        '{provider:{omniroute:{
+            npm:"@ai-sdk/openai-compatible",
+            name:"OmniRoute",
+            options:{baseURL:$base,apiKey:"{env:OMNIROUTE_API_KEY}"},
+            models:($model as $m | {($m):{name:("OmniRoute "+$m)}})
+        }}}' > "${cfg}"
+    chmod 644 "${cfg}"
+    bashio::log.info "OpenCode: OmniRoute provider configured (model: ${model})."
 }
 
 configure_agent() {
@@ -129,5 +155,6 @@ configure_agent() {
 mkdir -p "${STATE_DIR}"
 
 apply_login
+write_opencode_provider_config
 configure_agent opencode "$(bashio::config 'opencode_acp_url' 2>/dev/null || true)"
 configure_agent hermes "$(bashio::config 'hermes_acp_url' 2>/dev/null || true)"
